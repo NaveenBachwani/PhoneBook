@@ -3,6 +3,7 @@ import type { Contact, ParseResult } from './lib/vcard/types'
 import { dedupeContacts, type MergeGroup } from './lib/vcard/dedupe'
 import { runBatch, type BatchFailure } from './lib/batch'
 import { applyUpdates, type NoteSuggestion } from './lib/apply'
+import { applyCleanRules, type CleanRules } from './lib/rules'
 import { buildManualPrompt } from './lib/manualPrompt'
 import { downloadBlob } from './lib/export'
 import { PROVIDERS, type ProviderId } from './lib/providers'
@@ -24,7 +25,6 @@ export default function App() {
   const [contacts, setContacts] = useState<Contact[]>([])
   const [original, setOriginal] = useState<Contact[]>([])
   const [mergeGroups, setMergeGroups] = useState<MergeGroup[]>([])
-  const [providerId, setProviderId] = useState<ProviderId | null>(null)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [batchInfo, setBatchInfo] = useState<string | null>(null)
   const [failures, setFailures] = useState<BatchFailure[]>([])
@@ -44,7 +44,7 @@ export default function App() {
 
   function handleParsed(result: ParseResult) {
     const deduped = dedupeContacts(result.contacts)
-    setOriginal(result.contacts)
+    setOriginal(deduped.contacts)
     setContacts(deduped.contacts)
     setMergeGroups(deduped.groups)
     setScreen('preview')
@@ -54,11 +54,18 @@ export default function App() {
     downloadBlob(buildManualPrompt(contacts), 'manual-prompt.txt', 'text/plain')
   }
 
+  function handleCleanWithoutAI(rules: CleanRules) {
+    setContacts((current) => applyCleanRules(current, rules))
+    setSuggestions([])
+    setFailures([])
+    setAborted(false)
+    setScreen('results')
+  }
+
   async function startCleaning(id: ProviderId) {
     const provider = PROVIDERS[id]
     const key = keyStore.getKey()
     if (!key) return
-    setProviderId(id)
     setScreen('cleaning')
     setProgress({ done: 0, total: contacts.length })
     setBatchInfo(null)
@@ -68,6 +75,7 @@ export default function App() {
     abortRef.current = controller
     const result = await runBatch(contacts, provider, key, {
       signal: controller.signal,
+      providerConfig: id === 'custom' ? keyStore.getCustomSettings() : undefined,
       onProgress: (done, total) => setProgress({ done, total }),
       onBatchStart: (batch, totalBatches) =>
         setBatchInfo(`Contacting the AI - batch ${batch} of ${totalBatches}`)
@@ -87,7 +95,15 @@ export default function App() {
     setContacts((prev) =>
       prev.map((c) =>
         c.id === id
-          ? { ...c, fn: orig.fn, categories: orig.categories, orgComponents: orig.orgComponents, notes: orig.notes }
+          ? {
+              ...c,
+              fn: orig.fn,
+              n: orig.n,
+              categories: orig.categories,
+              orgComponents: orig.orgComponents,
+              notes: orig.notes,
+              phones: orig.phones
+            }
           : c
       )
     )
@@ -127,6 +143,7 @@ export default function App() {
           contacts={contacts}
           mergeGroups={mergeGroups}
           onCleanWithAI={() => setScreen('keysetup')}
+          onCleanWithoutAI={handleCleanWithoutAI}
           onManualPrompt={handleManualPrompt}
           onBack={() => setScreen('upload')}
         />
@@ -152,7 +169,7 @@ export default function App() {
         </>
       )}
 
-      {screen === 'results' && providerId && (
+      {screen === 'results' && (
         <>
           <ResultsScreen
             contacts={contacts}

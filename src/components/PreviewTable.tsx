@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { Contact } from '../lib/vcard/types'
 import type { MergeGroup } from '../lib/vcard/dedupe'
+import type { CleanRules } from '../lib/rules'
 import { buildPayload } from '../lib/prompt'
 import InfoTip from './InfoTip'
 
@@ -7,11 +9,21 @@ interface Props {
   contacts: Contact[]
   mergeGroups: MergeGroup[]
   onCleanWithAI: () => void
+  onCleanWithoutAI: (rules: CleanRules) => void
   onManualPrompt: () => void
   onBack: () => void
 }
 
-export default function PreviewTable({ contacts, mergeGroups, onCleanWithAI, onManualPrompt, onBack }: Props) {
+export default function PreviewTable({
+  contacts,
+  mergeGroups,
+  onCleanWithAI,
+  onCleanWithoutAI,
+  onManualPrompt,
+  onBack
+}: Props) {
+  const [titleCaseNames, setTitleCaseNames] = useState(false)
+  const [stripPlusOne, setStripPlusOne] = useState(false)
   const mergedIds = new Set(mergeGroups.flatMap((g) => g.duplicateIds))
   const actions = (
     <div className="toolbar">
@@ -27,6 +39,47 @@ export default function PreviewTable({ contacts, mergeGroups, onCleanWithAI, onM
       <h2>Preview - {contacts.length} contacts</h2>
       <InfoTip />
       {actions}
+      <details className="infotip">
+        <summary>Clean without AI (free, text rules only)</summary>
+        <p className="muted">
+          Duplicates are already merged when the file is read. Tick any extra rules you want - no
+          API key, no AI, and nothing leaves your browser. Leave both off for duplicate merging
+          only.
+        </p>
+        <p className="muted">
+          <strong>What it cannot do:</strong> it follows exact text rules. Duplicate matching is
+          exact phone/email only, unusual capitalisation may still be wrong, and it does not remove
+          job titles, emoji or "work/mobile/old" suffixes. It cannot suggest categories, tidy notes
+          or fill in an organization.
+        </p>
+        <p className="muted">
+          <strong>What AI adds:</strong> a free or paid AI key lets the provider read context and
+          fix names properly, suggest one category per contact, offer tidier notes for your
+          approval, and fill an empty organization from an email domain. Phones, addresses,
+          birthdays and photos are still never sent.
+        </p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={titleCaseNames}
+            onChange={(e) => setTitleCaseNames(e.target.checked)}
+          />
+          Title-case names (RAM K SHARMA becomes Ram K Sharma)
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={stripPlusOne}
+            onChange={(e) => setStripPlusOne(e.target.checked)}
+          />
+          Remove a leading +1 from phone numbers
+        </label>
+        <div className="toolbar">
+          <button onClick={() => onCleanWithoutAI({ titleCaseNames, stripPlusOne })}>
+            Clean &amp; review
+          </button>
+        </div>
+      </details>
       {mergeGroups.length > 0 && (
         <p className="muted">
           {mergeGroups.length} duplicate group(s) found - these will be merged into one contact
@@ -83,8 +136,8 @@ export default function PreviewTable({ contacts, mergeGroups, onCleanWithAI, onM
       </div>
       {actions}
       <p className="muted">
-        "Clean with AI" uses your own free AI key (next screen). "Manual prompt" gives you text to
-        paste into any AI chatbot yourself.
+        "Clean with AI" uses your own key (free or paid, next screen). "Manual prompt" gives you
+        text to paste into any AI chatbot yourself.
       </p>
     </section>
   )

@@ -24,9 +24,3 @@ export const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
 export const OPENROUTER_MODEL = 'google/gemma-4-31b-it:free'
 export const OPENROUTER_FALLBACK_MODELS = ['google/gemma-4-26b-a4b-it:free']
 export const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'
-
-export const CSP_CONNECT_SOURCES = [
-  'https://generativelanguage.googleapis.com',
-  'https://openrouter.ai',
-  'https://api.groq.com'
-]

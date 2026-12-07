@@ -3,6 +3,24 @@
 Public-safe design decisions and judgments made while building Tier 1.
 Format: decision - reason. Newest first.
 
+- **No-AI cleanup is a GUI rules path, not a CLI** - the benefit (deterministic tidy-up without
+  a paid key) is available inside the deployed app via `src/lib/rules.ts`; a terminal script
+  would not reach normal users and would add a second entrypoint to maintain. Rules are opt-in,
+  default off, pure and network-free. The preview panel and docs state the limits (exact
+  phone/email dedupe, no context, no categories/notes/org) and what the AI path adds.
+- **Custom endpoints relax CSP `connect-src` to `https:`** - a runtime base URL cannot be known
+  at build time, so pinning hosts would make the hosted custom-provider feature unusable. Any
+  TLS host is now reachable; plaintext stays blocked, `script-src 'self'` still blocks
+  third-party scripts, and there is no server. The tradeoff is shown in the key screen and docs:
+  the endpoint receives names, emails, notes, organization and job title, so use a trusted
+  provider.
+- **CSV import accepts Google exports plus a generic `Name, Phone, Email` dialect** - Google
+  headers remain authoritative for its export layout; the generic fallback covers simple
+  spreadsheets. Unknown columns are preserved as `X-CSV-*` raw properties rather than dropped.
+  Export to Google stays `.vcf` only; the spreadsheet CSV download is view-only.
+- **Custom provider key, base URL and model are memory-only** - same contract as the existing
+  key: tab memory, never persisted or logged, sent only to the user-typed endpoint.
+
 - **Provider model IDs follow rolling aliases and are verified against live provider docs** - 
   the spec's `gemini-2.0-flash` was found shut down in production use (404 masquerading as a
   "bad key"). Gemini now uses Google's `gemini-flash-latest` alias (auto-tracks the current

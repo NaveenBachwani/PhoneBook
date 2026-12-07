@@ -73,7 +73,7 @@ export default function ResultsScreen({
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Tags (added by AI)</th>
+                <th>Tags</th>
                 <th>Note</th>
                 <th>Actions</th>
               </tr>

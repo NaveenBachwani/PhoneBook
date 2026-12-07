@@ -1,5 +1,5 @@
 import type { Contact, LLMContactUpdate } from './vcard/types'
-import type { Provider } from './providers'
+import type { Provider, ProviderConfig } from './providers'
 import { ProviderError } from './providers'
 import { buildPayload } from './prompt'
 import { egress } from './egress'
@@ -24,6 +24,7 @@ export interface RunBatchOptions {
   delayMs?: number
   batchSize?: number
   backoffBaseMs?: number
+  providerConfig?: ProviderConfig
 }
 
 export function chunk<T>(items: T[], size: number): T[][] {
@@ -73,13 +74,14 @@ async function callWithRetry(
   payload: string,
   contactsSent: number,
   signal?: AbortSignal,
-  backoffBaseMs = BACKOFF_BASE_MS
+  backoffBaseMs = BACKOFF_BASE_MS,
+  providerConfig?: ProviderConfig
 ): Promise<CallOutcome> {
   const maxAttempts = MAX_RETRIES + 1
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (signal?.aborted) return { aborted: true }
     try {
-      const updates = await provider.call(key, payload, contactsSent, signal)
+      const updates = await provider.call(key, payload, contactsSent, signal, providerConfig)
       return { updates, aborted: false }
     } catch (err) {
       if (signal?.aborted || (err as Error).name === 'AbortError') return { aborted: true }
@@ -126,7 +128,8 @@ export async function runBatch(
       payload,
       batch.length,
       opts.signal,
-      opts.backoffBaseMs
+      opts.backoffBaseMs,
+      opts.providerConfig
     )
     if (outcome.aborted) {
       aborted = true
