@@ -10,7 +10,7 @@
 > system damage, data loss or other consequences resulting from their use.
 >
 > For more advanced ideas, decisions and lessons from building with AI:
-> Project KnowHow @ <http://knowhow.thinkshop.in>
+> Project KnowHow @ <https://naveen.bachwani.com/knowhow/>
 
 Clean up and enrich a Google Contacts export on your own computer - free, private, no sign-up.
 
